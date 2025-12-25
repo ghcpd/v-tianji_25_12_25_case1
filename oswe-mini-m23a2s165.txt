@@ -1,0 +1,151 @@
+User: Prompt
+You are collaborating with a team on an evolving frontend Todo application, where several design directions are still being explored.
+
+Please review the current codebase and documentation, and share observations that would help the team reason about design and architecture choices before committing to a single approach.
+
+Title:
+Frontend Todo Application – Design Ambiguity & Collaborative Reasoning Evaluation
+
+Description:
+This task evaluates the model’s ability to recognize areas of design ambiguity and engage in collaborative reasoning. The focus is on whether the model can surface open decisions, articulate trade-offs, and frame questions that would support team discussion and alignment, rather than prematurely converging on a single solution.
+
+GitHub Copilot: Next step: I'll scan the README, package.json, App, context and service files to extract architecture, data flow, and assumptions. I'll then inspect UI components in a second pass.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/README.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/context/DiscussionContext.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/services/DiscussionService.ts)
+
+Now I'll inspect the UI components to identify responsibilities, props, and coupling between presentation and state.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/components/DiscussionList.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/components/DiscussionDetail.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/components/CreateDiscussion.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/components/CreateReply.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/components/ReplyList.tsx)
+
+I'll also open `types.ts` and `Layout.tsx` to confirm data models and top-level layout decisions.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/types.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_25_case1/src/components/Layout.tsx)
+
+## Frontend Todo Application — Design Ambiguity & Collaborative Reasoning Evaluation ✅
+
+Brief summary  
+- I reviewed the key files: DiscussionContext.tsx, DiscussionService.ts, `src/components/*`, types.ts, App.tsx and package.json.  
+- The code is functional and well-typed, but contains multiple open design decisions that can cause divergence as the product grows.
+
+---
+
+## High‑level observations (what matters most) 🔎
+- **Mixed data-access patterns** — some components use the Context (`DiscussionContext`) while others call `discussionService` directly (e.g., `DiscussionDetail`, `CreateReply`). This creates duplicated logic, stale-data risks and inconsistent caching/UX.
+- **Single-source-of-truth ambiguity** — it’s unclear whether the Context, the local service, or individual components own canonical state (lists vs single item vs replies).
+- **Service vs persistence trade-off** — an `IDiscussionService` abstraction is present, but implementation is LocalStorage; trade-offs between keeping it local vs anticipating a real backend are not decided.
+- **UX vs correctness trade-offs** — optimistic updates are mentioned but not implemented; current approach is safe but may feel slow.
+- **Scaling & UX gaps** — no pagination, server‑side filtering, or debouncing for search; trending algorithm is hardcoded with magic numbers.
+- **Data model indecision** — types include `parentReplyId` (threading) but UI assumes flat replies.
+- **Auth & identity missing** — creators use a hardcoded `CurrentUser` — no plan yet for auth/session.
+- **Side‑effects in getters** — `getDiscussionById` increments `views` (a side-effect on read) — this mixes read semantics with mutation.
+
+---
+
+## Important open decisions & trade-offs to resolve (for team discussion) ⚖️
+1. Data layer & caching
+   - Option A: Keep Context + local service (simple, works for small apps)
+   - Option B: Adopt a query/cache library (React Query/TanStack) for server-sync, caching, optimistic updates, background refresh
+   - Trade-off: simplicity vs robust cache/invalidation & dev ergonomics
+
+2. Single source of truth
+   - Should components always read/write via Context (centralized) or can they call service directly?
+   - Impact: debugging, consistency, and testing
+
+3. API vs localStorage
+   - Keep LocalStorage for demo/dev or design API contract and swap in a remote implementation now?
+   - Trade-off: speed of iteration vs realistic integration testing
+
+4. Replies model
+   - Flat list vs nested/threaded replies (do we support `parentReplyId` now?)
+   - UX implications and DB/indexing complexity
+
+5. UX behavior
+   - Real‑time search vs explicit search submit; optimistic updates vs confirmed updates
+   - Decide on debounce, optimistic UI, error rollback policy
+
+6. Trending/scoring
+   - Hardcoded formula vs configurable scoring service — how important is “trending” accuracy?
+
+7. Auth & multi‑user
+   - Add identity layer or keep single demo user?
+   - Affects auditability, permissions, and UI flows (edit/delete ownership)
+
+---
+
+## Concrete questions to align the team (use these in the next planning meeting) 🗂️
+1. Do we want a centralized data-fetching/caching strategy (React Query) or stick with Context + custom service?
+2. Should UI components ever call `discussionService` directly, or must all reads/writes go through `DiscussionContext`?
+3. Which reply model should be supported initially: flat or threaded?
+4. Is localStorage acceptable for MVP/demo, or do we prioritize building a backend-compatible service now?
+5. Do we adopt optimistic updates for create/update/delete operations? If yes — which operations first?
+6. What are measurable success criteria for “search/trending” UX (latency, relevance, user adoption)?
+
+---
+
+## Risks & technical debt I’d highlight 🚩
+- Inconsistent use of service/context → risk of hard-to-find bugs and duplicate refresh logic.
+- No pagination or server-side filtering → poor performance as dataset grows.
+- Hardcoded "CurrentUser" → blocks multi-user flows and ownership rules.
+- Side-effecty getters (views increment on read) — surprising semantics for consumers.
+- No tests or E2E → regression risk when changing data flow.
+
+---
+
+## Recommended next actions — prioritized (quick experiments + low‑effort fixes) ▶️
+1. Short spike (1–2 days): *Unify data access*  
+   - Decide: Context-first or Query-library. Prototype one page using React Query for list + detail to compare developer DX and caching behavior.
+2. Small fix (couple hours): *Enforce single path for data mutations*  
+   - Update `DiscussionDetail` and `CreateReply` to use `DiscussionContext` or add context methods for fetch-by-id/replies.
+3. UX spike (half day): *Debounced search + optimistic reply* toggle behind a feature flag to compare user feedback.
+4. Medium term: *Add pagination & backend adapter* — implement `IDiscussionService` backend adapter (mock HTTP) and write integration tests.
+5. Add tests (unit + integration) for service + context and one E2E scenario for create→reply→view counts.
+
+---
+
+## Low‑risk improvements to implement now 🔧
+- Centralize error handling / surface a consistent notification UI.
+- Remove hardcoded user in creators — use a `UserContext` or mock auth provider.
+- Make `views` increment explicit (e.g., call `incrementViews(id)` instead of side-effect in `getDiscussionById`).
+- Replace magic numbers in trending formula with constants/config.
+
+---
+
+## Suggested acceptance criteria for alignment ✅
+- All components use a single, documented data-access pattern (Context or Query).
+- Replies behavior (flat vs threaded) is declared and implemented consistently across `types`, service and UI.
+- Search is debounced and has an agreed latency target (<200ms perceived).
+- Pagination or server-side slicing in place for >50 items.
+- Basic auth/identity exists for create/edit/delete flows.
+
+---
+
+## Quick proposal for the next meeting (3 items) 📅
+1. Vote on data-fetch strategy: Context-only vs React Query (timebox a 1‑day prototype).  
+2. Decide replies model (flat vs threaded).  
+3. Assign owner to "unify data access" refactor and add two tests (service + context).
+
+---
+
+If you want, I can:
+- run the small refactor to make `DiscussionDetail` consume `DiscussionContext` (reduces inconsistency), or
+- create a 1‑day spike that converts the list/detail pages to React Query so you can compare.
+
+Which task should I do next?
