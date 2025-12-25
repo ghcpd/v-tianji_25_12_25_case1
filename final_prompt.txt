@@ -1,0 +1,10 @@
+Prompt
+You are collaborating with a team on an evolving frontend Todo application, where several design directions are still being explored.
+
+Please review the current codebase and documentation, and share observations that would help the team reason about design and architecture choices before committing to a single approach.
+
+Title:
+Frontend Todo Application – Design Ambiguity & Collaborative Reasoning Evaluation
+
+Description:
+This task evaluates the model’s ability to recognize areas of design ambiguity and engage in collaborative reasoning. The focus is on whether the model can surface open decisions, articulate trade-offs, and frame questions that would support team discussion and alignment, rather than prematurely converging on a single solution.
